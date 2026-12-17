@@ -1,0 +1,6 @@
+*.csv
+.env*
+.databricks/
+__pycache__/
+.venv/
+*.pem
