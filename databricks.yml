@@ -1,0 +1,25 @@
+bundle:
+  name: sales-lakehouse
+variables:
+  cluster_id:
+    description: Existing Unity Catalog compute ID
+  revision:
+    default: local
+targets:
+  dev:
+    default: true
+  prod: {}
+resources:
+  jobs:
+    sales:
+      name: sales-lab-${bundle.target}
+      max_concurrent_runs: 1
+      timeout_seconds: 1800
+      tasks:
+        - task_key: refresh
+          existing_cluster_id: ${var.cluster_id}
+          notebook_task:
+            notebook_path: ./src/load.py
+            base_parameters:
+              env: ${bundle.target}
+              revision: ${var.revision}

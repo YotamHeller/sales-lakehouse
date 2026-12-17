@@ -1,0 +1,65 @@
+name: Sales
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      promote:
+        type: boolean
+        default: false
+        description: Run prod lab after dev
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m compileall -q src && python -m unittest discover -s tests -v
+  dev:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.ENABLE_CD == 'true'
+    runs-on: ubuntu-latest
+    environment: dev
+    concurrency: sales-dev
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+      DATABRICKS_AUTH_TYPE: github-oidc
+      BUNDLE_VAR_cluster_id: ${{ vars.CLUSTER_ID }}
+      BUNDLE_VAR_revision: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@v1.24.0
+      - run: databricks bundle validate -t dev
+      - run: databricks bundle deploy -t dev --auto-approve
+      - run: databricks bundle run -t dev sales
+  prod:
+    needs: dev
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.ENABLE_CD == 'true' && github.event_name == 'workflow_dispatch' && inputs.promote
+    runs-on: ubuntu-latest
+    environment: prod
+    concurrency: sales-prod
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+      DATABRICKS_AUTH_TYPE: github-oidc
+      BUNDLE_VAR_cluster_id: ${{ vars.CLUSTER_ID }}
+      BUNDLE_VAR_revision: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@v1.24.0
+      - run: databricks bundle validate -t prod
+      - run: databricks bundle deploy -t prod --auto-approve
+      - run: databricks bundle run -t prod sales
