@@ -28,3 +28,9 @@ class SalesChecks(unittest.TestCase):
         for value in ["bad", "-1", "0", "NaN", "Infinity", "0.0000001"]:
             with self.assertRaises(ValueError):
                 weight(value)
+
+    def test_invalid_weight_format(self):
+        for value in ["1_000", "1e3", "2E5"]:
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    weight(value)

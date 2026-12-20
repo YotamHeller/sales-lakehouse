@@ -16,12 +16,28 @@ def headers(names):
 
 
 def weight(value):
+
+    # Handle missing values
     if value is None or not value.strip():
         return None
+
+    value = value.strip()
+
+    # Validate numeric format
+    if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", value):
+        raise ValueError("Invalid Item_Weight format")
+
     try:
-        number = Decimal(value.strip())
-        if number.is_finite() and 0 < number < 10**12 and number == number.quantize(Decimal("0.000001")):
+        number = Decimal(value)
+
+        if (
+            number.is_finite()
+            and 0 < number < 10**12
+            and number == number.quantize(Decimal("0.000001"))
+        ):
             return number
+
     except InvalidOperation:
         pass
+
     raise ValueError("Invalid Item_Weight")
